@@ -59,10 +59,19 @@ class MediaConversionTaskBody implements Action<Task> {
             if (conversionProcessRunner.wasUnsuccessful()) {
                 hasErrorOccurredDuringConversion = true;
                 project.getLogger().error(conversionProcessRunner.getInputFile().getPath(), conversionProcessRunner.getFailureException());
-                project.getLogger().error(conversionProcessRunner.getErrorOutput());
+                logErrorOutputIfPresent(conversionProcessRunner);
             }
         }
         failBuildIfConversionErrorsOccurred(hasErrorOccurredDuringConversion);
+    }
+
+    private void logErrorOutputIfPresent(ConversionProcessRunner conversionProcessRunner) {
+        // The error output is null when the process wrote nothing to stderr or could not be started at all.
+        // Gradle fails with a NullPointerException on a null log message, which hides the real conversion error.
+        String optionalErrorOutput = conversionProcessRunner.getErrorOutput();
+        if (optionalErrorOutput != null) {
+            project.getLogger().error(optionalErrorOutput);
+        }
     }
 
     private void failBuildIfConversionErrorsOccurred(boolean hasErrorOccurredDuringConversion) {
